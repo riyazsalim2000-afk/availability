@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quick-Commerce Availability</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head><body><div class="wrap">
+
+<div class="hdr">
+ <div>
+  <h1>Quick-commerce availability</h1>
+  <p class="sub" id="subline" data-rest=". Pick a day, a week or a range, and a period to compare it with. See where each platform carries your products, where it doesn&#39;t, and how available each category and SKU is.">Pick a day, a week or a range, and a period to compare it with. See where each platform carries your products, where it doesn't, and how available each category and SKU is.</p>
+ </div>
+ <div class="hdrR"><span class="built" id="builtTxt"></span><span class="msel" style="display:none"><select id="monthSel" aria-label="Month"></select></span><button class="btn" id="themeBtn" title="Switch light / dark">Theme</button></div>
+</div>
+
+<div class="card" id="lock" style="display:none">
+ <form id="lockForm" class="lock">
+  <label for="lockPw">Password</label>
+  <input id="lockPw" type="password" autocomplete="current-password" required>
+  <button class="btn" id="lockBtn" type="submit">Open report</button>
+  <div class="f" id="lockMsg" role="status"></div>
+ </form>
+</div>
+
+<div class="card" id="pcard" style="display:none">
+ <div class="period">
+  <div class="pgrp">
+   <label>Show</label>
+   <div class="seg" id="pMode"></div>
+  </div>
+  <div class="pgrp" id="pPick"></div>
+  <div class="pgrp">
+   <label>Compare with</label>
+   <div class="seg" id="cMode"></div>
+  </div>
+  <div class="pgrp" id="cPick"></div>
+ </div>
+ <div class="cal" id="cal"></div>
+ <div class="loaded"><div class="f" id="loadedTxt">Loading…</div></div>
+</div>
+
+<div id="app" style="display:none">
+ <div class="tabs" id="tabs"></div>
+
+ <div class="card" id="fcard">
+  <div class="filters">
+   <div><label for="fState">State</label><select id="fState"></select></div>
+   <div><label for="fCity">City</label><select id="fCity"></select></div>
+   <div><label for="fCat">Category</label><select id="fCat"></select></div>
+   <div><label for="fSku">SKU</label><select id="fSku"></select></div>
+   <div><label for="fTh">Healthy at <span class="hint">availability ≥ %</span></label><input id="fTh" type="number" min="1" max="100" value="80"></div>
+   <div><button class="btn" id="resetF" style="width:100%;padding:9px">Reset filters</button></div>
+  </div>
+ </div>
+
+ <div class="kpis" id="kpis"></div>
+ <div class="subtabs" id="subtabs"></div>
+ <div id="view"></div>
+ <div class="card" id="notes"></div>
+</div>
+
+</div>
+<script src="app.js"></script>
+</body></html>
