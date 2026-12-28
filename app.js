@@ -49,11 +49,12 @@ function showLock(msg) {
   $('lock').style.display = ''; $('pcard').style.display = 'none'; $('app').style.display = 'none';
   $('lockMsg').textContent = msg || ''; $('lockBtn').disabled = false; $('lockPw').focus();
 }
-async function unlock(keys, mid) {
+async function unlock(keys, mid, typed) {
   $('loadedTxt').textContent = 'Loading…';
   const d = await openMonth(mid, keys);
   KEYS = keys; MID = mid; D = d;
   store.set('tq_key', b64(keys));
+  if (typed) store.set('tq_at', String(Date.now()));
   $('lock').style.display = 'none'; $('pcard').style.display = '';
   start();
 }
@@ -67,10 +68,15 @@ async function boot() {
     ev.preventDefault();
     const pw = $('lockPw').value; if (!pw) return;
     $('lockBtn').disabled = true; $('lockMsg').textContent = 'Checking…';
-    try { await unlock(await deriveKeys(pw), mid); $('lockPw').value = ''; }
+    try { await unlock(await deriveKeys(pw), mid, true); $('lockPw').value = ''; }
     catch (e) { showLock(e.badKey ? 'That password is not right.' : 'Could not open the report (' + e.message + ').'); }
   });
   const saved = store.get('tq_key');
+  const age = Date.now() - Number(store.get('tq_at') || 0);
+  if (saved && !(age >= 0 && age < 7 * 864e5)) {
+    store.del('tq_key'); store.del('tq_at');
+    showLock('Please type the password again. It is asked once a week.'); return;
+  }
   if (saved) {
     try { await unlock(unb64(saved), mid); return; }
     catch (e) { if (e.badKey) store.del('tq_key'); else { showLock('Could not open the report (' + e.message + ').'); return; } }
