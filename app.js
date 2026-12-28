@@ -103,7 +103,7 @@ boot();
 function init() {
   P = D.P;
   T.pl = Uint8Array.from(D.pl); T.sk = Uint16Array.from(D.sk); T.ci = Uint16Array.from(D.ci);
-  T.pi = Uint16Array.from(D.pi); T.ar = Uint16Array.from(D.ar); T.so = Uint16Array.from(D.so);
+  T.pi = Uint16Array.from(D.pi); delete D.area; delete D.ar; T.so = Uint16Array.from(D.so);
   T.cat = D.skucat; T.cats = [...new Set(D.skucat)].sort();
   T.catOf = Uint8Array.from(D.sk.map(k => T.cats.indexOf(D.skucat[k])));
   T.states = [...new Set(D.citystate)].sort();
@@ -208,11 +208,11 @@ function group(keyOf, a, m) {
     if (!m[i] || !a.tot[i]) continue;
     const k = keyOf(i); if (k == null) continue;
     let g = G.get(k);
-    if (!g) { g = { k, in: 0, tot: 0, nl: 0, ps: 0, ms: 0, pn: 0, iv: 0, ivn: 0, st: new Map(), sk: new Set(), ci: new Set(), pi: new Set(), ar: new Set(), pl: new Set() }; G.set(k, g); }
+    if (!g) { g = { k, in: 0, tot: 0, nl: 0, ps: 0, ms: 0, pn: 0, iv: 0, ivn: 0, st: new Map(), sk: new Set(), ci: new Set(), pi: new Set(), pl: new Set() }; G.set(k, g); }
     g.in += a.in[i]; g.tot += a.tot[i]; g.nl += a.nl[i]; g.ps += a.ps[i]; g.ms += a.ms[i]; g.pn += a.pn[i]; g.iv += a.iv[i]; g.ivn += a.ivn[i];
     const so = T.so[i], e = g.st.get(so);
     if (e) { e[0] += a.in[i]; e[1] += a.tot[i]; } else g.st.set(so, [a.in[i], a.tot[i]]);
-    g.sk.add(T.sk[i]); g.ci.add(T.ci[i]); g.pi.add(T.pi[i]); g.ar.add(T.ar[i]); g.pl.add(T.pl[i]);
+    g.sk.add(T.sk[i]); g.ci.add(T.ci[i]); g.pi.add(T.pi[i]); g.pl.add(T.pl[i]);
   }
   for (const g of G.values()) {
     g.av = g.tot ? g.in / g.tot : null; g.stores = g.st.size; g.fullOut = 0; g.oosStores = 0;
@@ -326,7 +326,7 @@ function renderKpis() {
   else {
     const all = one(agg(cur.days), mask(-1));
     h += k('Cities served', A.ci.size, (all ? all.ci.size - A.ci.size : 0) + ' served on other platforms only');
-    h += k('Pincodes', fmtInt(A.pi.size), fmtInt(A.ar.size) + ' areas');
+    h += k('Pincodes', fmtInt(A.pi.size), 'served on ' + esc(D.plat[S.tab]));
   }
   h += k(pl < 0 ? 'SKUs' : 'SKUs listed', A.sk.size, pl < 0 ? 'distinct product names' : 'of ' + D.sku.length + ' across all platforms');
   if (pl >= 0) h += k('Avg discount', pc1(A.disc), 'avg selling price ' + rupee(A.price));
@@ -368,13 +368,12 @@ const DIMS = {
   state: ['State', i => T.stOf[i], k => [T.states[k], '']],
   city: ['City', i => T.ci[i], k => [D.city[k], D.citystate[k]]],
   pincode: ['Pincode', i => T.pi[i], k => [D.pin[k], '']],
-  area: ['Area', i => T.ar[i], k => [D.area[k], '']],
   category: ['Category', i => T.catOf[i], k => [T.cats[k], '']],
   sku: ['SKU', i => T.sk[i], k => [D.sku[k], D.skucat[k]]]
 };
 function viewChanges(ctx) {
   if (!ctx.B) return [`<div class="card"><div class="empty"><b>Nothing to compare with</b>Choose a “Compare with” period above (there is no earlier day with data, or comparing is switched off).</div></div>`, []];
-  const dims = (S.tab === 'all' ? ['platform'] : []).concat(['state', 'city', 'pincode', 'area', 'category', 'sku']);
+  const dims = (S.tab === 'all' ? ['platform'] : []).concat(['state', 'city', 'pincode', 'category', 'sku']);
   if (!dims.includes(S.chg.dim)) S.chg.dim = 'city';
   const [dl, keyOf, nameOf] = DIMS[S.chg.dim];
   const GA = group(keyOf, ctx.A, ctx.m), GB = group(keyOf, ctx.B, ctx.m), keys = new Set([...GA.keys(), ...GB.keys()]);
@@ -476,7 +475,7 @@ function placeDetail(ctx) {
 }
 
 function viewCover(ctx) {
-  const levels = { state: 'state', city: 'city', pincode: 'pincode', area: 'area' };
+  const levels = { state: 'state', city: 'city', pincode: 'pincode' };
   const [dl, keyOf, nameOf] = DIMS[levels[S.cov] || 'city'];
   const G = group(keyOf, ctx.A, ctx.m), rows = [...G.values()].map(g => { const [name, sub] = nameOf(g.k); return { g, name, sub, st: statusOf(g) }; });
   const c = s => rows.filter(r => r.st[0] === s).length;
@@ -487,7 +486,7 @@ function viewCover(ctx) {
   { k: 'av', h: 'Availability', num: 1, sort: r => r.g.av, cell: r => avCell(r.g.av), csv: r => pct(r.g.in, r.g.tot) },
   { k: 'status', h: 'Status', sort: r => r.st[0], cell: r => `<span class="pill ${r.st[1]}">${r.st[0]}</span>`, csv: r => r.st[0] }];
   const pn = esc(D.plat[S.tab]);
-  const h = `<div class="card">${toolbar('cov', `Served on ${pn} <span class="cnt">${rows.length}</span>`, `${c('Healthy')} healthy · ${c('Patchy')} patchy · ${c('Poor')} poor · ${c('All out of stock')} all out of stock. Click a row for SKU detail.`, seg('cov', [['state', 'By state'], ['city', 'By city'], ['pincode', 'By pincode'], ['area', 'By area']], S.cov), true)}
+  const h = `<div class="card">${toolbar('cov', `Served on ${pn} <span class="cnt">${rows.length}</span>`, `${c('Healthy')} healthy · ${c('Patchy')} patchy · ${c('Poor')} poor · ${c('All out of stock')} all out of stock. Click a row for SKU detail.`, seg('cov', [['state', 'By state'], ['city', 'By city'], ['pincode', 'By pincode']], S.cov), true)}
    ${tableBox('cov', { cols, rows, sort: { k: 'av', d: 1 }, text: r => r.name + ' ' + r.sub, sel: r => S.pick.place && S.pick.place.id === S.cov + r.g.k, onRow: r => { const k = r.g.k, kf = keyOf; S.pick.place = { id: S.cov + k, label: r.name + (r.sub ? ', ' + r.sub : '') + ' · ' + D.plat[S.tab], fn: i => kf(i) === k }; render(true); } })}</div>` + placeDetail(ctx);
   return [h, ['cov', 'place']];
 }
